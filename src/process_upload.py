@@ -84,8 +84,8 @@ def process_song_upload(settings: Settings, song_id: str) -> dict[str, Any]:
             preview_filename=f"{song_id}_uploaded.html",
         )
 
-        # Free R2 space immediately once uploaded in cloud mode
-        if settings.storage_backend == "r2":
+        # Free cloud storage space immediately once uploaded
+        if settings.storage_backend in {"r2", "github"}:
             for key in (song.get("video_key"), song.get("short_video_key")):
                 if key:
                     try:

@@ -12,6 +12,9 @@ on:
         required: false
         default: "false"
 
+permissions:
+  contents: write
+
 concurrency:
   group: youtube-upload-${{ github.event.inputs.song_id }}
   cancel-in-progress: false
@@ -24,7 +27,9 @@ jobs:
       CHANNEL_NAME: ${{ vars.CHANNEL_NAME || 'Raat Lofi Studio' }}
       ENABLE_SHORTS: "true"
       DB_BACKEND: d1
-      STORAGE_BACKEND: r2
+      STORAGE_BACKEND: github
+      GITHUB_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}

@@ -17,13 +17,11 @@ GITHUB_REF = "main"
 [[d1_databases]]
 binding = "DB"
 database_name = "song-automation-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "90dc61bd-7de8-4cd7-90a2-cf5f8864ade2"
 
-# Create R2 bucket: `npx wrangler r2 bucket create song-automation-media`
-[[r2_buckets]]
-binding = "MEDIA"
-bucket_name = "song-automation-media"
-
+# Using card-free private GitHub Release assets for media storage ($0, no card required).
 # Set this secret once via:
 #   npx wrangler secret put GITHUB_DISPATCH_TOKEN
-# (Fine-grained PAT with Actions: Read and Write on your private repo only)
+# (Fine-grained PAT on Aadarshsingh1/song-automation with:
+#  - Actions: Read and write
+#  - Contents: Read and write)

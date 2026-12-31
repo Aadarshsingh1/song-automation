@@ -59,6 +59,10 @@ class Settings:
     review_base_url: str
     approval_signing_secret: str
 
+    # GitHub Releases storage (card-free $0 default)
+    github_token: str
+    github_repository: str
+
     # Email
     email_provider: str
     email_to: str
@@ -130,6 +134,8 @@ def load_settings(env_file: Path | None = None) -> Settings:
         approval_signing_secret=os.getenv(
             "APPROVAL_SIGNING_SECRET", "local-dev-secret-change-me"
         ).strip(),
+        github_token=os.getenv("GITHUB_TOKEN", "").strip(),
+        github_repository=os.getenv("GITHUB_REPOSITORY", "Aadarshsingh1/song-automation").strip(),
         email_provider=os.getenv("EMAIL_PROVIDER", "file").strip().lower(),
         email_to=os.getenv("EMAIL_TO", "").strip(),
         email_from=os.getenv("EMAIL_FROM", "onboarding@resend.dev").strip(),

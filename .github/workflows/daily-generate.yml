@@ -15,6 +15,9 @@ on:
         required: false
         default: "false"
 
+permissions:
+  contents: write
+
 concurrency:
   group: daily-generate
   cancel-in-progress: false
@@ -32,7 +35,9 @@ jobs:
       SHORT_DURATION_SECONDS: ${{ vars.SHORT_DURATION_SECONDS || '35' }}
       ENABLE_SHORTS: "true"
       DB_BACKEND: d1
-      STORAGE_BACKEND: r2
+      STORAGE_BACKEND: github
+      GITHUB_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite' }}
       HF_TOKEN: ${{ secrets.HF_TOKEN }}

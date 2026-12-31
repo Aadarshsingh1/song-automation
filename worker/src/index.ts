@@ -1,6 +1,6 @@
 export interface Env {
   DB: D1Database;
-  MEDIA: R2Bucket;
+  MEDIA?: R2Bucket;
   CHANNEL_NAME: string;
   UPLOAD_GAP_DAYS: string;
   PUBLISH_TIME_IST: string;
@@ -356,14 +356,82 @@ export default {
       const token = url.searchParams.get("token") || "";
       const key = url.searchParams.get("key") || "";
       const batch = await verifyBatch(env, batchId, token);
-      if (!batch || !key.startsWith(`${batchId}/`) || key.includes("..")) {
-        return new Response("Forbidden", { status: 403 });
+      if (!batch) {
+        return new Response("Forbidden", { status: 403, headers: SECURITY_HEADERS });
+      }
+
+      if (key.startsWith("gh:")) {
+        // Verify this asset key actually belongs to a song in THIS batch
+        const ownSong = await env.DB.prepare(
+          `SELECT id FROM songs
+           WHERE batch_id = ? AND (audio_key = ? OR thumb_key = ? OR short_video_key = ?)
+           LIMIT 1`
+        )
+          .bind(batchId, key, key, key)
+          .first<{ id: string }>();
+        if (!ownSong) {
+          return new Response("Forbidden", { status: 403, headers: SECURITY_HEADERS });
+        }
+        const parts = key.split(":");
+        if (parts.length < 3 || !/^\d+$/.test(parts[1])) {
+          return new Response("Invalid key", { status: 400, headers: SECURITY_HEADERS });
+        }
+        const assetId = parts[1];
+        const filename = parts.slice(2).join(":").toLowerCase();
+        const ghUrl = `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/releases/assets/${assetId}`;
+        const first = await fetch(ghUrl, {
+          method: "GET",
+          redirect: "manual",
+          headers: {
+            Authorization: `Bearer ${env.GITHUB_DISPATCH_TOKEN}`,
+            Accept: "application/octet-stream",
+            "User-Agent": "song-review-worker",
+            "X-GitHub-Api-Version": "2022-11-28",
+          },
+        });
+        const location = first.headers.get("location");
+        if (!location) {
+          if (first.status === 404) return new Response("Not Found", { status: 404, headers: SECURITY_HEADERS });
+          if (!first.ok) return new Response(`GitHub media error (${first.status})`, { status: 502, headers: SECURITY_HEADERS });
+        }
+        const upstreamHeaders = new Headers();
+        const rangeHdr = request.headers.get("range");
+        if (rangeHdr) upstreamHeaders.set("range", rangeHdr);
+        const mediaResp = location ? await fetch(location, { headers: upstreamHeaders }) : first;
+        if (!mediaResp.ok && mediaResp.status !== 206) {
+          return new Response("Media fetch failed", { status: mediaResp.status, headers: SECURITY_HEADERS });
+        }
+        const ctype = filename.endsWith(".mp3")
+          ? "audio/mpeg"
+          : filename.endsWith(".mp4")
+          ? "video/mp4"
+          : filename.endsWith(".jpg") || filename.endsWith(".jpeg")
+          ? "image/jpeg"
+          : filename.endsWith(".png")
+          ? "image/png"
+          : mediaResp.headers.get("content-type") || "application/octet-stream";
+        const headers = new Headers(SECURITY_HEADERS);
+        headers.set("content-type", ctype);
+        headers.set("accept-ranges", "bytes");
+        headers.set("cache-control", "private, max-age=3600");
+        const cr = mediaResp.headers.get("content-range");
+        const cl = mediaResp.headers.get("content-length");
+        if (cr) headers.set("content-range", cr);
+        if (cl) headers.set("content-length", cl);
+        return new Response(mediaResp.body, {
+          status: mediaResp.status,
+          headers,
+        });
+      }
+
+      if (!env.MEDIA || !key.startsWith(`${batchId}/`) || key.includes("..")) {
+        return new Response("Forbidden", { status: 403, headers: SECURITY_HEADERS });
       }
       const obj = await env.MEDIA.get(key, {
         range: request.headers.get("range") ? request.headers : undefined,
       });
-      if (!obj) return new Response("Not Found", { status: 404 });
-      const headers = new Headers();
+      if (!obj) return new Response("Not Found", { status: 404, headers: SECURITY_HEADERS });
+      const headers = new Headers(SECURITY_HEADERS);
       obj.writeHttpMetadata(headers);
       headers.set("etag", obj.httpEtag);
       headers.set("accept-ranges", "bytes");
