@@ -1,0 +1,29 @@
+name = "song-review-worker"
+main = "src/index.ts"
+compatibility_date = "2025-02-01"
+
+[vars]
+CHANNEL_NAME = "Raat Lofi Studio"
+UPLOAD_GAP_DAYS = "2"
+PUBLISH_TIME_IST = "20:00"
+SHORT_PUBLISH_OFFSET_HOURS = "3"
+GITHUB_OWNER = "Aadarshsingh1"
+GITHUB_REPO = "song-automation"
+GITHUB_WORKFLOW_FILE = "youtube-upload.yml"
+GITHUB_REF = "main"
+
+# Create D1 database: `npx wrangler d1 create song-automation-db`
+# and paste its database_id below:
+[[d1_databases]]
+binding = "DB"
+database_name = "song-automation-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# Create R2 bucket: `npx wrangler r2 bucket create song-automation-media`
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "song-automation-media"
+
+# Set this secret once via:
+#   npx wrangler secret put GITHUB_DISPATCH_TOKEN
+# (Fine-grained PAT with Actions: Read and Write on your private repo only)

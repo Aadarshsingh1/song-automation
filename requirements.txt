@@ -1,0 +1,19 @@
+# Core automation deps (Python 3.11+ / 3.13 compatible)
+google-genai>=1.0.0
+gradio_client>=1.5.0
+Pillow>=10.4.0
+numpy>=1.26.0
+requests>=2.32.0
+boto3>=1.35.0
+python-dotenv>=1.0.1
+
+# Bundled static ffmpeg binary fallback (for local Windows testing without system ffmpeg)
+imageio-ffmpeg>=0.5.1
+
+# YouTube Data API v3
+google-api-python-client>=2.150.0
+google-auth>=2.35.0
+google-auth-oauthlib>=1.2.1
+
+# Testing
+pytest>=8.3.0

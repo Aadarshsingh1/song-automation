@@ -1,0 +1,66 @@
+name: Upload Approved Song to YouTube
+
+on:
+  workflow_dispatch:
+    inputs:
+      song_id:
+        description: "Song ID approved in the Cloudflare Worker review page"
+        required: true
+        type: string
+      dry_run:
+        description: "Simulate YouTube upload without API calls"
+        required: false
+        default: "false"
+
+concurrency:
+  group: youtube-upload-${{ github.event.inputs.song_id }}
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CHANNEL_NAME: ${{ vars.CHANNEL_NAME || 'Raat Lofi Studio' }}
+      ENABLE_SHORTS: "true"
+      DB_BACKEND: d1
+      STORAGE_BACKEND: r2
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+      R2_BUCKET_NAME: ${{ vars.R2_BUCKET_NAME || 'song-automation-media' }}
+      R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      EMAIL_PROVIDER: ${{ vars.EMAIL_PROVIDER || 'resend' }}
+      EMAIL_TO: ${{ secrets.EMAIL_TO }}
+      EMAIL_FROM: ${{ vars.EMAIL_FROM || 'onboarding@resend.dev' }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      GMAIL_USER: ${{ secrets.GMAIL_USER }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_UPLOAD_MODE: ${{ vars.YOUTUBE_UPLOAD_MODE || 'scheduled' }}
+      YOUTUBE_CONTAINS_SYNTHETIC_MEDIA: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Upload approved song & 35s Short to YouTube
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            python -m src.process_upload --song-id "${{ github.event.inputs.song_id }}" --dry-run
+          else
+            python -m src.process_upload --song-id "${{ github.event.inputs.song_id }}"
+          fi

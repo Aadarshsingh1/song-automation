@@ -1,0 +1,28 @@
+# Secrets & local env
+.env
+*.pem
+client_secret*.json
+youtube_token.json
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local runtime & generated media
+data/
+output/
+tmp/
+*.mp3
+*.wav
+*.mp4
+*.png
+*.jpg
+*.jpeg
+
+# Node / Wrangler
+worker/node_modules/
+worker/.wrangler/
+worker/dist/

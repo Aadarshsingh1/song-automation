@@ -1,0 +1,81 @@
+name: Daily Generate 5 Hindi Lofi Songs
+
+on:
+  schedule:
+    # 08:00 AM IST = 02:30 UTC every day
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "Number of songs to generate"
+        required: false
+        default: "5"
+      dry_run:
+        description: "Run offline dry-run (true/false)"
+        required: false
+        default: "false"
+
+concurrency:
+  group: daily-generate
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CHANNEL_NAME: ${{ vars.CHANNEL_NAME || 'Raat Lofi Studio' }}
+      CHANNEL_NICHE: ${{ vars.CHANNEL_NICHE || 'Hindi Lofi / Late-Night Chill & Romantic' }}
+      SONGS_PER_DAY: ${{ github.event.inputs.count || vars.SONGS_PER_DAY || '5' }}
+      UPLOAD_GAP_DAYS: ${{ vars.UPLOAD_GAP_DAYS || '2' }}
+      PUBLISH_TIME_IST: ${{ vars.PUBLISH_TIME_IST || '20:00' }}
+      SHORT_DURATION_SECONDS: ${{ vars.SHORT_DURATION_SECONDS || '35' }}
+      ENABLE_SHORTS: "true"
+      DB_BACKEND: d1
+      STORAGE_BACKEND: r2
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite' }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_SPACE_ID: ${{ vars.HF_SPACE_ID || 'victor/ace-step-jam' }}
+      HF_FALLBACK_SPACE_ID: ${{ vars.HF_FALLBACK_SPACE_ID || 'mrfakename/HeartMuLa' }}
+      HF_TARGET_DURATION_SECONDS: ${{ vars.HF_TARGET_DURATION_SECONDS || '120' }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+      R2_BUCKET_NAME: ${{ vars.R2_BUCKET_NAME || 'song-automation-media' }}
+      R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      REVIEW_BASE_URL: ${{ secrets.REVIEW_BASE_URL }}
+      EMAIL_PROVIDER: ${{ vars.EMAIL_PROVIDER || 'resend' }}
+      EMAIL_TO: ${{ secrets.EMAIL_TO }}
+      EMAIL_FROM: ${{ vars.EMAIL_FROM || 'onboarding@resend.dev' }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      GMAIL_USER: ${{ secrets.GMAIL_USER }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install FFmpeg & fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate daily batch and email digest
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            DB_BACKEND=local STORAGE_BACKEND=local EMAIL_PROVIDER=file python -m src.daily_generate --dry-run --count "${{ github.event.inputs.count || '1' }}"
+          else
+            python -m src.daily_generate
+          fi
